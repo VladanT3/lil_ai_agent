@@ -4,7 +4,7 @@ import argparse
 from openai import OpenAI
 from dotenv import load_dotenv
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 
 load_dotenv()
@@ -35,11 +35,11 @@ response = client.chat.completions.create(
     messages=messages,
     tools=available_functions,  # pyright: ignore[reportArgumentType]
 )
-if args.verbose == True:
+if args.verbose:
     print(f"User prompt: {args.prompt}")
     if response.usage is not None:
-        print(f"\tPrompt tokens: {response.usage.prompt_tokens}")
-        print(f"\tResponse tokens: {response.usage.completion_tokens}")
+        print(f"Prompt tokens: {response.usage.prompt_tokens}")
+        print(f"Response tokens: {response.usage.completion_tokens}")
 
 message = response.choices[0].message
 print(f"\nAgent reponse: {message.content}")
@@ -48,4 +48,8 @@ if message.tool_calls is not None:
     print("Tool calls:")
     for tool_call in message.tool_calls:
         function_args = json.loads(tool_call.function.arguments or "{}")  # pyright: ignore[reportAttributeAccessIssue]
-        print(f"\t- {tool_call.function.name}({function_args})")  # pyright: ignore[reportAttributeAccessIssue]
+        result_message = call_function(tool_call, args.verbose)
+        if result_message["content"] is None:
+            raise RuntimeError("Error 'result_message[\"content\"]' is empty.")
+        if args.verbose:
+            print(f"-> {result_message['content']}")

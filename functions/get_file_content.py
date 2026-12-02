@@ -5,7 +5,7 @@ from config import MAX_CHARS
 schema_get_file_content = {
     "type": "function",
     "function": {
-        "name": "get_file_contents",
+        "name": "get_file_content",
         "description": "Reads the contents of a file, up to MAX_CHARS which is 10000 characters by default.",
         "parameters": {
             "type": "object",
@@ -20,7 +20,7 @@ schema_get_file_content = {
     },
 }
 
-def get_file_contents(working_directory: str, file_path: str) -> str:
+def get_file_content(working_directory: str, file_path: str) -> str:
     try:
         working_dir_abs = os.path.abspath(working_directory)
         file_path_abs = os.path.normpath(os.path.join(working_dir_abs, file_path))
