@@ -1,8 +1,10 @@
 import os
+import json
 import argparse
 from openai import OpenAI
 from dotenv import load_dotenv
 from prompts import system_prompt
+from call_function import available_functions
 
 
 load_dotenv()
@@ -31,10 +33,19 @@ messages = [
 response = client.chat.completions.create(
     model="openrouter/free",
     messages=messages,
+    tools=available_functions,  # pyright: ignore[reportArgumentType]
 )
 if args.verbose == True:
     print(f"User prompt: {args.prompt}")
     if response.usage is not None:
-        print(f"Prompt tokens: {response.usage.prompt_tokens}")
-        print(f"Response tokens: {response.usage.completion_tokens}")
-print(response.choices[0].message.content)
+        print(f"\tPrompt tokens: {response.usage.prompt_tokens}")
+        print(f"\tResponse tokens: {response.usage.completion_tokens}")
+
+message = response.choices[0].message
+print(f"\nAgent reponse: {message.content}")
+
+if message.tool_calls is not None:
+    print("Tool calls:")
+    for tool_call in message.tool_calls:
+        function_args = json.loads(tool_call.function.arguments or "{}")
+        print(f"\t- {tool_call.function.name}({function_args})")
