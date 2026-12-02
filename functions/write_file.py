@@ -1,6 +1,28 @@
 import os
 
 
+schema_write_file = {
+    "type": "function",
+    "function": {
+        "name": "write_file",
+        "description": "Writes given content to a file (in 'w' mode, so the text is not appended).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "Path to the file, relative to the working directory. If the file and directories passed don't exist, they are created when the function is called.",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Content to write inside the file.",
+                }
+            },
+            "required": ["file_path", "content"]
+        },
+    },
+}
+
 def write_file(working_directory: str, file_path: str, content: str) -> str:
     try:
         working_dir_abs = os.path.abspath(working_directory)

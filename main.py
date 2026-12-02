@@ -47,5 +47,5 @@ print(f"\nAgent reponse: {message.content}")
 if message.tool_calls is not None:
     print("Tool calls:")
     for tool_call in message.tool_calls:
-        function_args = json.loads(tool_call.function.arguments or "{}")
-        print(f"\t- {tool_call.function.name}({function_args})")
+        function_args = json.loads(tool_call.function.arguments or "{}")  # pyright: ignore[reportAttributeAccessIssue]
+        print(f"\t- {tool_call.function.name}({function_args})")  # pyright: ignore[reportAttributeAccessIssue]
