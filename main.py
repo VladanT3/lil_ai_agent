@@ -2,6 +2,8 @@ import os
 import argparse
 from openai import OpenAI
 from dotenv import load_dotenv
+from prompts import system_prompt
+
 
 load_dotenv()
 api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -17,6 +19,10 @@ client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=api_key)
 
 messages = [
     {
+        "role": "system",
+        "content": system_prompt
+    },
+    {
         "role": "user",
         "content": args.prompt
     }
@@ -24,7 +30,7 @@ messages = [
 
 response = client.chat.completions.create(
     model="openrouter/free",
-    messages=messages
+    messages=messages,
 )
 if args.verbose == True:
     print(f"User prompt: {args.prompt}")
