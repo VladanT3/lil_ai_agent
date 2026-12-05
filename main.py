@@ -1,10 +1,42 @@
 import os
-import json
 import argparse
+from typing import List, Tuple
 from openai import OpenAI
 from dotenv import load_dotenv
 from prompts import system_prompt
+from openai.types.chat import ChatCompletionMessage
 from call_function import available_functions, call_function
+
+
+def call_agent(messages: List) -> Tuple[ChatCompletionMessage, List]:
+    response = client.chat.completions.create(
+        model="openrouter/free",
+        messages=messages,
+        tools=available_functions,  # pyright: ignore[reportArgumentType]
+    )
+    if args.verbose:
+        print(f"User prompt: {args.prompt}")
+        if response.usage is not None:
+            print(f"Prompt tokens: {response.usage.prompt_tokens}")
+            print(f"Response tokens: {response.usage.completion_tokens}")
+
+    message = response.choices[0].message
+    print(f"\nAgent reponse: {message.content}")
+
+    tool_call_responses = []
+    if message.tool_calls is not None:
+        print("Tool calls:")
+        for tool_call in message.tool_calls:
+            result_message = call_function(tool_call, args.verbose)
+            tool_call_responses.append(result_message)
+            if result_message["content"] is None:
+                raise RuntimeError("Error 'result_message[\"content\"]' is empty.")
+            if args.verbose:
+                print(f"-> {result_message['content']}")
+    else:
+        return None, None  # pyright: ignore[reportReturnType]
+    
+    return message, tool_call_responses
 
 
 load_dotenv()
@@ -30,26 +62,15 @@ messages = [
     }
 ]
 
-response = client.chat.completions.create(
-    model="openrouter/free",
-    messages=messages,
-    tools=available_functions,  # pyright: ignore[reportArgumentType]
-)
-if args.verbose:
-    print(f"User prompt: {args.prompt}")
-    if response.usage is not None:
-        print(f"Prompt tokens: {response.usage.prompt_tokens}")
-        print(f"Response tokens: {response.usage.completion_tokens}")
+received_response = False
+for _ in range(20):
+    agent_response, tool_calls = call_agent(messages)
+    if agent_response is None and tool_calls is None:
+        received_response = True
+        break
+    messages.append(agent_response)
+    messages.extend(tool_calls)
 
-message = response.choices[0].message
-print(f"\nAgent reponse: {message.content}")
-
-if message.tool_calls is not None:
-    print("Tool calls:")
-    for tool_call in message.tool_calls:
-        function_args = json.loads(tool_call.function.arguments or "{}")  # pyright: ignore[reportAttributeAccessIssue]
-        result_message = call_function(tool_call, args.verbose)
-        if result_message["content"] is None:
-            raise RuntimeError("Error 'result_message[\"content\"]' is empty.")
-        if args.verbose:
-            print(f"-> {result_message['content']}")
+if not received_response:
+    print("The agent didn't manage to generate a full response within the allowed limit.")
+    exit(1)
